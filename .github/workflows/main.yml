@@ -1,0 +1,28 @@
+name: CI/CD Pipeline - dovetail
+
+on:
+  push:
+    branches:
+      - home
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      # Deploy to EC2 Server 1
+      - name: Deploy to EC2 (Server 1)
+        uses: appleboy/ssh-action@v0.1.10
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd /var/www/dovetailwebsitenext # Your Server 1 app path
+            git pull origin home || { echo "Git pull failed"; exit 1; }
+            npm install || { echo "install failed"; exit 1; }
+            NODE_OPTIONS="--max-old-space-size=512" npm run build || { echo "Build failed"; exit 1; } 
+            pm2 reload dovetail || { echo "PM2 reload failed"; exit 1; } 
